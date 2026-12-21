@@ -11,3 +11,16 @@
 - `sql/01_schema.sql` — таблицы, ограничения, индексы, триггеры, функции и представление `v_reader_formular`.
 - `sql/02_seed.sql` — тестовые данные.
 - `sql/03_queries.sql` — контрольные запросы.
+- `app/` — веб-приложение на Node.js (Express + PostgreSQL): каталог, читатели, формуляр читателя, выдачи/возвраты, бронирования, штрафы и переключение ролей.
+
+## Запуск веб-приложения
+
+```powershell
+cd app
+npm install
+copy .env.example .env
+# (укажите свой пароль PostgreSQL в app\.env)
+npm start
+```
+
+После запуска открыть в браузере: `http://localhost:3000`.

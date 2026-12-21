@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Городская публичная библиотека — АИС</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-title">Городская публичная библиотека</div>
+        <div class="brand-sub">Информационная система учёта фонда и читателей</div>
+      </div>
+      <div class="role-box">
+        <label for="roleSelect">Роль:</label>
+        <select id="roleSelect">
+          <option value="librarian">Библиотекарь</option>
+          <option value="cataloger">Комплектатор</option>
+          <option value="reader">Читатель</option>
+          <option value="accountant">Бухгалтер</option>
+          <option value="admin">Администратор</option>
+        </select>
+      </div>
+    </div>
+    <nav class="tabs" id="navTabs">
+      <button class="tab active" data-tab="dashboard">Обзор</button>
+      <button class="tab" data-tab="books">Каталог</button>
+      <button class="tab" data-tab="readers">Читатели и формуляр</button>
+      <button class="tab" data-tab="loans">Выдачи и брони</button>
+      <button class="tab" data-tab="fines">Штрафы</button>
+      <button class="tab" data-tab="employees">Сотрудники</button>
+    </nav>
+  </header>
+
+  <div id="toast" class="toast hidden no-print"></div>
+
+  <main class="container no-print">
+    <!-- Обзор -->
+    <section id="tab-dashboard" class="panel">
+      <div class="cards" id="statsCards"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Активные выдачи и просрочки</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Читатель</th>
+                  <th>Книга / Инв. №</th>
+                  <th>Срок возврата</th>
+                  <th>Статус</th>
+                  <th>Пеня</th>
+                </tr>
+              </thead>
+              <tbody id="dashActiveLoans"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Статистика выдач по жанрам</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Жанр</th>
+                  <th>ББК</th>
+                  <th>Выдач</th>
+                </tr>
+              </thead>
+              <tbody id="dashGenreStats"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Каталог -->
+    <section id="tab-books" class="panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Каталог изданий</h2>
+          <div class="actions">
+            <input type="search" id="bookSearch" placeholder="Поиск по названию, автору, ISBN, ББК..." />
+            <button class="btn btn-primary" id="btnOpenBookModal" data-roles="cataloger,admin">+ Добавить книгу</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Название и авторы</th>
+                <th>ISBN</th>
+                <th>Жанр / ББК</th>
+                <th>Год / Ценз</th>
+                <th>Цена</th>
+                <th>Наличие</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="booksTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Читатели -->
+    <section id="tab-readers" class="panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Читатели библиотеки</h2>
+          <div class="actions">
+            <input type="search" id="readerSearch" placeholder="Поиск по ФИО, № билета, телефону..." />
+            <button class="btn btn-primary" id="btnOpenReaderModal" data-roles="librarian,admin">+ Новый
+              читатель</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>№ билета</th>
+                <th>ФИО</th>
+                <th>Категория</th>
+                <th>Телефон</th>
+                <th>На руках</th>
+                <th>Долг</th>
+                <th>Статус</th>
+                <th>Формуляр</th>
+              </tr>
+            </thead>
+            <tbody id="readersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Выдачи и брони -->
+    <section id="tab-loans" class="panel hidden">
+      <div class="card" id="issueLoanBox" data-roles="librarian,admin">
+        <div class="card-header">
+          <h2>Оформить выдачу книги</h2>
+        </div>
+        <form id="loanForm" class="inline-form">
+          <div class="field">
+            <label>Читатель</label>
+            <select name="reader_id" id="loanReaderSelect" required></select>
+          </div>
+          <div class="field">
+            <label>Доступный / забронированный экземпляр</label>
+            <select name="copy_id" id="loanCopySelect" required></select>
+          </div>
+          <div class="field">
+            <label>Библиотекарь</label>
+            <select name="employee_id" id="loanEmployeeSelect" required></select>
+          </div>
+          <div class="field field-sm">
+            <label>Срок возврата (авто)</label>
+            <input type="date" name="due_date" id="loanDueDate" />
+          </div>
+          <button type="submit" class="btn btn-primary">Выдать</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Журнал выдач</h2>
+          <div class="actions">
+            <select id="loanFilter">
+              <option value="">Все выдачи</option>
+              <option value="active" selected>Только активные и просроченные</option>
+              <option value="returned">Возвращённые</option>
+              <option value="lost">Утерянные</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Читатель</th>
+                <th>Книга / Инв. №</th>
+                <th>Выдача / Срок</th>
+                <th>Возврат</th>
+                <th>Продл.</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="loansTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Бронирования</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Читатель</th>
+                <th>Книга / Инв. №</th>
+                <th>Дата брони</th>
+                <th>Действует до</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="reservationsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Штрафы -->
+    <section id="tab-fines" class="panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Штрафы и пени</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Читатель</th>
+                <th>Книга</th>
+                <th>Причина</th>
+                <th>Просрочка</th>
+                <th>Сумма</th>
+                <th>Начислен / Оплачен</th>
+                <th>Статус</th>
+                <th>Действия</th>
+              </tr>
+            </thead>
+            <tbody id="finesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Сотрудники -->
+    <section id="tab-employees" class="panel hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Сотрудники библиотеки</h2>
+          <button class="btn btn-primary" id="btnOpenEmployeeModal" data-roles="admin">+ Добавить сотрудника</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Должность</th>
+                <th>Дата рождения</th>
+                <th>Телефон</th>
+                <th>E-mail</th>
+                <th>Дата найма</th>
+              </tr>
+            </thead>
+            <tbody id="employeesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модалка: Формуляр читателя (печатная) -->
+  <div id="formularModal" class="modal hidden">
+    <div class="modal-backdrop" data-close="formularModal"></div>
+    <div class="modal-content modal-lg formular-sheet">
+      <div class="modal-header no-print">
+        <h3>Формуляр читателя (представление v_reader_formular)</h3>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="window.print()">Печать</button>
+          <button class="btn btn-ghost" data-close="formularModal">Закрыть</button>
+        </div>
+      </div>
+      <div id="formularBody" class="formular-body"></div>
+    </div>
+  </div>
+
+  <!-- Модалка: Экземпляры книги и бронирование -->
+  <div id="copiesModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="copiesModal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <h3 id="copiesModalTitle">Экземпляры книги</h3>
+        <button class="btn btn-ghost" data-close="copiesModal">Закрыть</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Инв. номер</th>
+              <th>Поступление</th>
+              <th>Состояние</th>
+              <th>Место хранения</th>
+              <th>Статус</th>
+              <th>Бронь</th>
+            </tr>
+          </thead>
+          <tbody id="copiesTable"></tbody>
+        </table>
+      </div>
+      <div class="modal-subform" id="reserveInlineBox">
+        <label>Читатель для бронирования свободного экземпляра:</label>
+        <select id="reserveReaderSelect"></select>
+      </div>
+      <form id="addCopyForm" class="modal-subform" data-roles="cataloger,admin">
+        <h4>Добавить новый экземпляр</h4>
+        <input type="hidden" name="book_id" id="copyBookId" />
+        <div class="inline-form">
+          <input name="inventory_number" placeholder="Инв. номер (напр. ИНВ-00901)" required />
+          <input name="shelf_location" placeholder="Зал 1, стеллаж А-2" required />
+          <select name="condition">
+            <option value="отличное">отличное</option>
+            <option value="хорошее">хорошее</option>
+            <option value="удовлетворительное">удовлетворительное</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Добавить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка: Новая книга -->
+  <div id="bookModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="bookModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Добавить издание в каталог</h3>
+        <button class="btn btn-ghost" data-close="bookModal">Закрыть</button>
+      </div>
+      <form id="bookForm" class="form-grid">
+        <label>ISBN *<input name="isbn" placeholder="978-5-17-000000-1" required /></label>
+        <label>Название *<input name="title" required /></label>
+        <label>Год издания *<input name="publish_year" type="number" min="1450" max="2100" value="2024"
+            required /></label>
+        <label>Страниц *<input name="pages" type="number" min="1" value="320" required /></label>
+        <label>Цена (руб.) *<input name="price" type="number" step="0.01" min="0" value="550" required /></label>
+        <label>Возрастной ценз *
+          <select name="age_rating">
+            <option>0+</option>
+            <option>6+</option>
+            <option selected>12+</option>
+            <option>16+</option>
+            <option>18+</option>
+          </select>
+        </label>
+        <label>Издательство *<select name="publisher_id" id="bookPublisherSelect" required></select></label>
+        <label>Жанр *<select name="genre_id" id="bookGenreSelect" required></select></label>
+        <label class="full">Автор(ы) (Ctrl+клик для нескольких)
+          <select name="author_ids" id="bookAuthorSelect" multiple size="4"></select>
+        </label>
+        <label>Инв. номер первого экз. (опц.)<input name="inventory_number" placeholder="ИНВ-00901" /></label>
+        <label>Полка хранения<input name="shelf_location" placeholder="Зал 1, стеллаж Б-2" /></label>
+        <div class="full form-actions">
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+          <button type="button" class="btn btn-ghost" data-close="bookModal">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка: Новый читатель -->
+  <div id="readerModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="readerModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Регистрация нового читателя</h3>
+        <button class="btn btn-ghost" data-close="readerModal">Закрыть</button>
+      </div>
+      <form id="readerForm" class="form-grid">
+        <label>№ читательского билета *<input name="card_number" placeholder="ЧБ-2026-0010" required /></label>
+        <label>Категория *<select name="category_id" id="readerCategorySelect" required></select></label>
+        <label>Фамилия *<input name="last_name" required /></label>
+        <label>Имя *<input name="first_name" required /></label>
+        <label>Отчество<input name="middle_name" /></label>
+        <label>Дата рождения *<input name="birth_date" type="date" required /></label>
+        <label>Серия паспорта (4 цифры) *<input name="passport_series" maxlength="4" placeholder="6515"
+            required /></label>
+        <label>Номер паспорта (6 цифр) *<input name="passport_number" maxlength="6" placeholder="123456"
+            required /></label>
+        <label>Телефон (+7 XXX XXX-XX-XX) *<input name="phone" placeholder="+7 904 123-45-67" required /></label>
+        <label>E-mail<input name="email" type="email" placeholder="user@mail.ru" /></label>
+        <label class="full">Адрес *<input name="address" placeholder="г. Екатеринбург, ул. ..." required /></label>
+        <label>Образование<input name="education" placeholder="Высшее" /></label>
+        <label>Место работы / учёбы<input name="workplace_or_study" /></label>
+        <label class="full">Документ о льготе (если есть)<input name="benefit_document" /></label>
+        <div class="full form-actions">
+          <button type="submit" class="btn btn-primary">Зарегистрировать</button>
+          <button type="button" class="btn btn-ghost" data-close="readerModal">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка: Новый сотрудник -->
+  <div id="employeeModal" class="modal hidden no-print">
+    <div class="modal-backdrop" data-close="employeeModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Добавить сотрудника</h3>
+        <button class="btn btn-ghost" data-close="employeeModal">Закрыть</button>
+      </div>
+      <form id="employeeForm" class="form-grid">
+        <label>Фамилия *<input name="last_name" required /></label>
+        <label>Имя *<input name="first_name" required /></label>
+        <label>Отчество<input name="middle_name" /></label>
+        <label>Должность *<select name="position_id" id="employeePositionSelect" required></select></label>
+        <label>Дата рождения *<input name="birth_date" type="date" required /></label>
+        <label>Дата найма *<input name="hire_date" type="date" required /></label>
+        <label>Телефон (+7 XXX XXX-XX-XX) *<input name="phone" placeholder="+7 912 345-11-99" required /></label>
+        <label>E-mail<input name="email" type="email" placeholder="staff@citylib.ru" /></label>
+        <div class="full form-actions">
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+          <button type="button" class="btn btn-ghost" data-close="employeeModal">Отмена</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
